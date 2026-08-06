@@ -1,16 +1,6 @@
 class CashFlowEngine:
     """
     Cash Flow Analysis Engine
-
-    This engine analyzes the company's cash flow statement.
-
-    Future Versions:
-        - Operating Cash Flow
-        - Investing Cash Flow
-        - Financing Cash Flow
-        - Free Cash Flow
-        - Cash Conversion
-        - Operating Cash Flow Growth
     """
 
     def __init__(self, dataframe=None):
@@ -31,17 +21,36 @@ class CashFlowEngine:
         }
 
     # =====================================================
-    # PLACEHOLDERS
+    # BASIC ACCESS
+    # =====================================================
+
+    def _value(self, key):
+
+        if self.df is None:
+            return None
+
+        if isinstance(self.df, dict):
+
+            return self.df.get(key)
+
+        return None
+
+    # =====================================================
+    # METRICS
     # =====================================================
 
     def operating_cashflow(self):
-        return None
+
+        return self._value("operating_cashflow")
 
     def investing_cashflow(self):
-        return None
+
+        return self._value("investing_cashflow")
 
     def financing_cashflow(self):
-        return None
+
+        return self._value("financing_cashflow")
 
     def free_cashflow(self):
-        return None
+
+        return self._value("free_cashflow")

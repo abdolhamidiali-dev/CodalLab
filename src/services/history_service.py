@@ -1,16 +1,20 @@
 ﻿from codal.search import search_symbol_page
 
-from services.report_service import ReportService
+from database.history_repository import HistoryRepository
 
 
 class HistoryService:
     """
     Download reports and archive them.
+
+    Smart Download:
+    - Skip reports already archived.
+    - Download only new reports.
     """
 
     def __init__(self):
 
-        self.report_service = ReportService()
+        self.history_repository = HistoryRepository()
 
 
     # =====================================================
@@ -22,7 +26,9 @@ class HistoryService:
         if report is None:
             return False
 
-        self.report_service.save(report)
+        self.history_repository.insert(
+            report
+        )
 
         return True
 
@@ -54,6 +60,22 @@ class HistoryService:
                 continue
 
 
+            if self.history_repository.exists(
+                symbol=report.symbol,
+                period=report.period,
+                report_type=report.report_type,
+            ):
+
+                print(
+                    f"Already archived : "
+                    f"{report.symbol} "
+                    f"{report.period} "
+                    f"{report.report_type}"
+                )
+
+                continue
+
+
             if self.archive_report(report):
 
                 archived += 1
@@ -72,24 +94,18 @@ class HistoryService:
         count=3,
     ):
 
-        total = 0
-
-
         monthly = self.download_reports(
             symbol,
             count,
-            "monthly"
+            "monthly",
         )
 
 
         quarterly = self.download_reports(
             symbol,
             count,
-            "quarterly"
+            "quarterly",
         )
 
 
-        total = monthly + quarterly
-
-
-        return total
+        return monthly + quarterly

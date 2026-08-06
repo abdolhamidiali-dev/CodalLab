@@ -1,9 +1,29 @@
-﻿from analyzer.history_loader import HistoryLoader
-from analyzer.historical_engine import HistoricalEngine
+﻿from analyzer.company_analyzer import CompanyAnalyzer
 from analyzer.report_engine import ReportEngine
 
-from services.report_dispatcher import ReportDispatcher
-from services.history_service import HistoryService
+from services.financial_analysis_service import (
+    FinancialAnalysisService,
+)
+
+from services.history_service import (
+    HistoryService,
+)
+
+from analyzer.history_loader import (
+    HistoryLoader,
+)
+
+from services.report_dispatcher import (
+    ReportDispatcher,
+)
+
+from services.ranking_service import (
+    RankingService,
+)
+
+from database.analysis_result_repository import (
+    AnalysisResultRepository,
+)
 
 
 def main():
@@ -12,70 +32,182 @@ def main():
     print("CodalLab v1.3")
     print("=" * 50)
 
-    symbol = "فسبزوار"
 
-    # =====================================================
-    # Download & Archive Multiple Periods
-    # =====================================================
+    symbols = [
+        "فسبزوار",
+        "فولاد",
+        "شپنا",
+    ]
+
+
+    financial_service = FinancialAnalysisService()
 
     history_service = HistoryService()
 
-    archived = history_service.download_all_reports(
-    	symbol,
-    	count=3,
-      )
-    print(f"Archived {archived} reports for {symbol}")
-
-    # =====================================================
-    # Get Latest Report from History
-    # =====================================================
-
-    loader = HistoryLoader()
-
-    latest = loader.latest(symbol)
-
-    if latest is None:
-        print("No reports found in history.")
-        return
-
-    print(f"Latest Period : {latest['period']}")
-
-    # =====================================================
-    # Read Report
-    # =====================================================
-
-    dataframe = latest["table"]
-
-    # =====================================================
-    # Dispatch
-    # =====================================================
+    history_loader = HistoryLoader()
 
     dispatcher = ReportDispatcher()
 
-    result = dispatcher.dispatch(
-    	latest["report_type"],
-    	dataframe,
-      )
 
-    # =====================================================
-    # Historical Analysis
-    # =====================================================
+    analyzer = CompanyAnalyzer(
 
-    reports = loader.load_company(symbol)
+        financial_service=financial_service,
 
-    historical = HistoricalEngine(reports).analyze()
+        history_service=history_service,
 
-    # =====================================================
-    # Final Report
-    # =====================================================
+        history_loader=history_loader,
+
+        dispatcher=dispatcher,
+
+    )
+
+
+    selected_result = None
+
+
+    for symbol in symbols:
+
+        print()
+        print(
+            f"Analyzing : {symbol}"
+        )
+
+
+        raw_financial_data = {
+
+            "income_statement": {
+                "revenue": 0,
+                "gross_profit": 0,
+                "operating_profit": 0,
+                "net_profit": 0,
+            },
+
+
+            "balance_sheet": {
+
+                "current_assets": 0,
+                "non_current_assets": 0,
+                "total_assets": 0,
+
+                "current_liabilities": 0,
+                "non_current_liabilities": 0,
+                "total_liabilities": 0,
+
+                "equity": 0,
+            },
+
+
+            "cash_flow": {
+
+                "operating_cashflow": 0,
+                "investing_cashflow": 0,
+                "financing_cashflow": 0,
+
+                "net_cashflow": 0,
+            },
+
+        }
+
+
+        result = analyzer.analyze(
+
+            symbol,
+
+            raw_financial_data,
+
+        )
+
+
+        if symbol == "فسبزوار":
+
+            selected_result = result
+
+
+
+    print()
+
+    print("COMPANY RANKING")
+
+    print("-" * 50)
+
+
+    ranking_service = RankingService(
+
+        AnalysisResultRepository()
+
+    )
+
+
+    ranking = ranking_service.rank_companies()
+
+
+    for row in ranking:
+
+        print(row)
+
+
+
+    if selected_result is None:
+
+        return
+
+
+
+    print()
+
+    print("ANALYSIS COMPLETED")
+
+
+    print()
+
+    print("RISK ANALYSIS")
+
+    print("-" * 50)
+
+    print(
+        selected_result["risk"]
+    )
+
+
+    print()
+
+    print(
+        "COMPOSITE INVESTMENT SCORE"
+    )
+
+    print("-" * 50)
+
+    print(
+        selected_result["composite"]
+    )
+
+
+    print()
+
+    print(
+        selected_result["decision"]
+    )
+
+
+    monthly = selected_result["monthly"]
+
 
     ReportEngine(
-        summary=result["summary"],
-        metrics=result["metrics"],
-        score=result["score"],
-        historical=historical,
+
+        summary=monthly["summary"],
+
+        metrics=monthly["metrics"],
+
+        score=monthly["score"],
+
+        historical=selected_result["historical"],
+
+        decision=selected_result["decision"],
+
     ).print()
 
 
+
 if __name__ == "__main__":
+
     main()

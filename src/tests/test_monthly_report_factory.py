@@ -1,31 +1,38 @@
 from pathlib import Path
 
 from reports.monthly_report_factory import MonthlyReportFactory
+from models.monthly_report import MonthlyReport
 
 
-metadata = {
-    "symbol": "TEST",
-    "title": "Monthly Report",
-    "report_code": "N-30",
-    "letter_code": "ن-۳۰",
-    "publish_date": "1405/03/31",
-    "period": "1405-03",
-    "excel_url": "https://example.com/report.xlsx",
-    "excel_file": Path("downloads/report.xlsx"),
-    "report_type": "Monthly",
-    "company_name": "Test Company",
-    "tracking_no": "123456",
-    "archived": False,
-}
+def test_monthly_report_factory_create():
 
-report = MonthlyReportFactory.create(metadata)
+    metadata = {
+        "symbol": "TEST",
+        "title": "Monthly Report",
+        "report_code": "N-30",
+        "letter_code": "ن-۳۰",
+        "publish_date": "1405/03/31",
+        "period": "1405-03",
+        "excel_url": "https://example.com/report.xlsx",
+        "excel_file": Path("downloads/report.xlsx"),
+        "report_type": "Monthly",
+        "company_name": "Test Company",
+        "tracking_no": "123456",
+        "archived": False,
+    }
 
-print("Symbol       :", report.symbol)
-print("Title        :", report.title)
-print("Report Code  :", report.report_code)
-print("Letter Code  :", report.letter_code)
-print("Period       :", report.period)
-print("Report Type  :", report.report_type)
-print("Company      :", report.company_name)
-print("Tracking No  :", report.tracking_no)
-print("Archived     :", report.archived)
+    report = MonthlyReportFactory.create(metadata)
+
+    assert isinstance(report, MonthlyReport)
+
+    assert report.symbol == "TEST"
+
+    assert report.title == "Monthly Report"
+
+    assert report.report_code == "N-30"
+
+    assert report.report_type == "Monthly"
+
+    assert report.company_name == "Test Company"
+
+    assert report.archived is False

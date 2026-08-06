@@ -1,7 +1,9 @@
 ﻿from pathlib import Path
+import time
 
 import requests
 
+from analyzer.report_classifier import ReportClassifier
 from codal.download import download_excel
 
 from config.settings import BASE_URL
@@ -11,31 +13,7 @@ from config.settings import TIMEOUT
 from models.report import Report
 
 
-def _detect_report_type(letter_code: str, title: str) -> str:
-
-    title = (title or "").lower()
-
-    if letter_code == "ن-۳۰":
-        return "monthly"
-
-    if "صورت سود و زیان" in title:
-        return "income"
-
-    if "ترازنامه" in title or "صورت وضعیت مالی" in title:
-        return "balance"
-
-    if "جریان وجوه نقد" in title:
-        return "cashflow"
-
-    if (
-        "صورت های مالی" in title
-        or "صورت‌های مالی" in title
-        or "میاندوره" in title
-        or "میان دوره" in title
-    ):
-        return "quarterly"
-
-    return "unknown"
+classifier = ReportClassifier()
 
 
 def _build_report(item: dict, symbol: str) -> Report:
@@ -49,7 +27,7 @@ def _build_report(item: dict, symbol: str) -> Report:
 
     period = publish_date[:7].replace("/", "-")
 
-    report_type = _detect_report_type(
+    report_type = classifier.classify(
         item.get("LetterCode", ""),
         item.get("Title", ""),
     )
@@ -75,7 +53,11 @@ def search_symbol(symbol):
     return search_symbol_page(symbol, page=1)
 
 
-def search_symbol_page(symbol: str, page: int = 1, required_report_type: str = None):
+def search_symbol_page(
+    symbol: str,
+    page: int = 1,
+    required_report_type: str = None,
+):
 
     params = {
         "Symbol": symbol,
@@ -83,22 +65,60 @@ def search_symbol_page(symbol: str, page: int = 1, required_report_type: str = N
         "search": "true",
     }
 
-    response = requests.get(
-        BASE_URL,
-        params=params,
-        headers=HEADERS,
-        timeout=TIMEOUT,
-    )
+    response = None
 
-    print("=" * 50)
-    print(f"Page: {page}  Status: {response.status_code}")
-    print("=" * 50)
+    for attempt in range(1, 4):
 
-    if response.status_code != 200:
+        try:
 
-        print("خطا در دریافت اطلاعات")
+            response = requests.get(
+                BASE_URL,
+                params=params,
+                headers=HEADERS,
+                timeout=TIMEOUT,
+            )
 
-        return None
+            print("=" * 50)
+            print(f"Page: {page}  Status: {response.status_code}")
+            print("=" * 50)
+
+            if response.status_code == 429:
+
+                if attempt < 3:
+
+                    wait = 2 ** attempt
+
+                    print(
+                        f"Rate limit reached. Retry after {wait} seconds..."
+                    )
+
+                    time.sleep(wait)
+
+                    continue
+
+                print("خطا در دریافت اطلاعات")
+
+                return None
+
+            response.raise_for_status()
+
+            break
+
+        except requests.exceptions.RequestException as error:
+
+            if attempt == 3:
+
+                print(error)
+
+                return None
+
+            wait = 2 ** attempt
+
+            print(
+                f"Request failed. Retry after {wait} seconds..."
+            )
+
+            time.sleep(wait)
 
     data = response.json()
 
@@ -119,15 +139,16 @@ def search_symbol_page(symbol: str, page: int = 1, required_report_type: str = N
         if not excel_url:
             continue
 
-        report_type = _detect_report_type(
-            letter.get('LetterCode', ''),
-            letter.get('Title', ''),
+        report_type = classifier.classify(
+            letter.get("LetterCode", ""),
+            letter.get("Title", ""),
         )
 
         if required_report_type and report_type != required_report_type:
             continue
 
         item = letter
+
         break
 
     if item is None:
@@ -141,10 +162,12 @@ def search_symbol_page(symbol: str, page: int = 1, required_report_type: str = N
     print()
 
     print("نوع گزارش:")
-    print(_detect_report_type(
-        item.get("LetterCode", ""),
-        item.get("Title", ""),
-    ))
+    print(
+        classifier.classify(
+            item.get("LetterCode", ""),
+            item.get("Title", ""),
+        )
+    )
     print()
 
     print("کد گزارش:")
@@ -159,8 +182,7 @@ def search_symbol_page(symbol: str, page: int = 1, required_report_type: str = N
     print(item["ExcelUrl"])
     print()
 
-    return _build_report(item, symbol)
-
-
-
-
+    return _build_report(
+        item,
+        symbol,
+    )

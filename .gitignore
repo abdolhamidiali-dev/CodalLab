@@ -23,3 +23,21 @@ history/
 # OS files
 .DS_Store
 Thumbs.db
+# Temporary debug files
+inspect_*.py
+output.txt
+stage_mapper_test_result.txt
+symbols.txt
+test_services.py
+
+# Local backups
+backup_stage_mapper_*/
+
+# Root temporary modules
+balance_engine.py
+cashflow_engine.py
+income_engine.py
+quarterly_engine.py
+ratio_engine.py
+report_engine.py
+yearly_engine.py

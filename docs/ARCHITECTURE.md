@@ -724,37 +724,33 @@ Examples
 
 
 
-Highest analytical layer.
+Role
 
 
 
-Input
+Application-level Orchestrator.
 
 
 
-Complete Normalized Data Package.
+Responsibilities
 
 
 
-Output
+\- Execute the complete financial analysis pipeline.
+
+\- Invoke independent analytical engines.
+
+\- Aggregate their outputs.
+
+\- Build the final analysis package.
 
 
 
-\- Fundamental Score
-
-\- Financial Health
-
-\- Growth Score
-
-\- Risk Score
-
-\- Intrinsic Value
-
-\- Final Recommendation
+FundamentalEngine contains no financial calculations.
 
 
 
-FundamentalEngine never depends on outputs from other engines.
+Financial calculations remain inside the specialized engines.
 
 
 
@@ -799,6 +795,46 @@ Possible outputs
 
 
 Only ReportEngine is allowed to combine outputs from multiple engines.
+
+
+
+\# Dashboard Layer
+
+
+
+Dashboard is a presentation layer.
+
+
+
+Responsibilities
+
+
+
+\- Format report data
+
+\- Organize sections
+
+\- Apply themes
+
+\- Build layouts
+
+
+
+Dashboard never performs:
+
+
+
+\- Financial calculations
+
+\- Scoring
+
+\- Investment decisions
+
+\- Ratio calculations
+
+
+
+Dashboard receives only prepared data from ReportEngine.
 
 
 
@@ -977,6 +1013,116 @@ They must never redesign it.
 
 
 \---
+
+
+
+\# Stable Modules Rule
+
+
+
+If a stable module already exists, it must be extended.
+
+
+
+Creating another module with the same responsibility is forbidden.
+
+
+
+Examples:
+
+
+
+\- DashboardFormatter
+
+\- DashboardLayout
+
+\- DashboardSchema
+
+\- RatioEngine
+
+\- FundamentalEngine
+
+\- FinancialStatementPipeline
+
+
+
+Duplicate responsibilities are not allowed.
+
+
+
+\# Module Reuse Rule
+
+
+
+Before creating any new file:
+
+
+
+1\. Search the existing project modules.
+
+2\. Find the closest matching responsibility.
+
+3\. Extend the existing module.
+
+4\. Create a new module ONLY if no existing module matches the responsibility.
+
+5\. Duplicating responsibilities is strictly forbidden.
+
+6\. If there is any doubt, extending the existing module is mandatory.
+
+
+
+\# Stable Module Protection
+
+
+
+The following modules are protected.
+
+
+
+They must never be replaced or duplicated.
+
+
+
+They may only be extended.
+
+
+
+Examples:
+
+
+
+\- DashboardFormatter
+
+\- DashboardLayout
+
+\- DashboardSchema
+
+\- DashboardTheme
+
+\- DashboardEngine
+
+\- ScoreCardBuilder
+
+
+
+\- FinancialStatementPipeline
+
+\- FinancialStatementPipelineAdapter
+
+\- FundamentalAnalysisPipeline
+
+\- FundamentalAnalysisEngine
+
+
+
+\- RatioEngine
+
+\- FundamentalReportEngine
+
+\- FundamentalScoringEngine
+
+
 
 
 
